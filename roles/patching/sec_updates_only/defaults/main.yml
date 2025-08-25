@@ -1,0 +1,22 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for sec_updates_only
+
+backup_dir: "/home/ec2-user/backups/{{ inventory_hostname }}/{{ ansible_date_time.iso8601 }}"
+critical_configs:
+  - /etc/fstab
+  - /etc/ssh/sshd_config
+critical_services:
+  RedHat:
+    - httpd
+    - sshd
+    - nginx
+  Debian:
+    - apache2
+    - sshd
+    - nginx
+
+reboot_required_check:
+  rhel: "/usr/bin/needs-restarting -r"
+  ubuntu: "test -f /var/run/reboot-required"
+

@@ -1,0 +1,6 @@
+---
+- name: configure Nginx on web servers
+  hosts: all
+  become: true
+  roles:
+    - roles/packages/nginx

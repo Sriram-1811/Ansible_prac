@@ -1,0 +1,11 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for sudo_useradd
+- name: creating a user with sudo privilege
+  ansible.builtin.user:
+    name: "{{ sudo_user_name }}"
+    shell: "{{ sudo_user_shell }}"
+    group: "{{ sudo_group }}"
+    append: yes
+    create_home: yes
+    state: present

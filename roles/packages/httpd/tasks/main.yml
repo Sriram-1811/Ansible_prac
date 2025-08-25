@@ -1,0 +1,22 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for httpd
+- name: Installing Apache httpd in RHEL-like Systems
+  ansible.builtin.yum:
+    name: httpd
+    state: present
+    update_cache: yes
+  when:
+    ansible_os_family == 'RedHat'
+  notify: Enable and Start Apache service
+  ignore_errors: yes
+
+- name: Installing Apache in Debian-like Systems
+  ansible.builtin.apt:
+    name: apache2
+    state: present
+    update_cache: yes
+  when:
+    ansible_os_family == 'Debian'
+  notify: Enable and Start Apache service
+  ignore_errors: yes

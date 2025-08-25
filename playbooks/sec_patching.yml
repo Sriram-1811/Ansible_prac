@@ -1,0 +1,8 @@
+---
+
+- name: installing security updates across the organization
+  hosts: all
+  become: true
+
+  roles:
+    - roles/patching/sec_updates_only/ 

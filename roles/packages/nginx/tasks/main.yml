@@ -1,0 +1,19 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for nginx
+- name: Ensuring Nginx is Installed
+  ansible.builtin.package:
+    name: nginx
+    state: present
+    update_cache: yes
+
+- name: copy nginx.conf
+  ansible.builtin.copy:
+    src: nginx.conf
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    backup: yes
+    force: yes
+  notify: Restart NGINX
+

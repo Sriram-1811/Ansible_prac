@@ -1,0 +1,7 @@
+[deb_servers]
+172.31.80.198 ansible_host=172.31.80.198 ansible_user=ubuntu
+
+[rhel_servers]
+ec2-user@172.31.82.41
+ec2-user@172.31.86.37
+

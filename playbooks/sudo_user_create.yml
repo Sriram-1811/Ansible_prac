@@ -1,0 +1,7 @@
+---
+- name: creating a sudo user
+  hosts: rhel_servers
+  become: true
+
+  roles:
+    - roles/user_management/sudo_useradd

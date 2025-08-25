@@ -1,0 +1,6 @@
+---
+- name: creating a new user
+  hosts: deb_servers
+  become: True
+  roles:
+    - roles/user_management/useradd

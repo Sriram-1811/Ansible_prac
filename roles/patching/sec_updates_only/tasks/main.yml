@@ -1,0 +1,100 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for sec_updates_only
+- name: Ensure base backup directory exists on control node
+  ansible.builtin.file:
+    path: "/home/ec2-user/backups"
+    state: directory
+    mode: '0755'
+    owner: ec2-user
+    group: ec2-user
+  delegate_to: localhost
+  run_once: true
+
+- name: Ensure backup directory exists on control node
+  ansible.builtin.file:
+    path: "{{ backup_dir }}"
+    state: directory
+    mode: '0755'
+    owner: ec2-user
+    group: ec2-user
+  delegate_to: localhost
+
+- name: Backup critical config files
+  ansible.builtin.fetch:
+    src: "{{ item }}"
+    dest: "{{ backup_dir }}/{{ item }}"
+    flat: yes
+  loop: "{{ critical_configs }}"
+  register: backup_result
+  failed_when: backup_result.failed | default(false)
+
+- name: Gather available security updates
+  ansible.builtin.package:
+    name: '*'
+    state: latest
+    update_cache: yes
+  register: update_result
+  check_mode: yes # this will dry run the play to check are there any updates
+  when: ansible_os_family in ['RedHat','Debian']
+
+- name: Install Security Updates (RedHat)
+  ansible.builtin.yum:
+    name: '*'
+    state: latest
+    security: yes
+    update_only: yes
+  when: ansible_os_family == "RedHat"
+  register: yum_update
+
+- name: Install Security Updates (Debian)
+  ansible.builtin.apt:
+    upgrade: safe
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+  register: apt_update
+
+- name: Check if reboot is required
+  ansible.builtin.command: "{{ reboot_required_check[ansible_distribution | lower] }}"
+  register: reboot_check
+  changed_when: reboot_check.rc !=0 # rc = return code, 0 means no changes, if changed then triggers to reboot.
+  failed_when: false # rc = 1 means reboot. so, ignore.
+  when: ansible_distribution | lower in reboot_required_check # ansible_distribution gives OS name in lowercase. then after it looks for reboot_required_check in defaults file. 
+
+- name: set reboot_needed flag
+  ansible.builtin.set_fact:
+    reboot_needed: >-
+      {{ 
+        (reboot_check | default({})).rc | default(-1) == 1
+        or
+        ((reboot_check | default({})).stdout | default('') | length > 0)
+      }}
+  when: reboot_check is defined
+
+- name: Reboot server if needed
+  block:
+    - name: Reboot server
+      ansible.builtin.reboot:
+        msg: "Rebooting after patch update"
+        connect_timeout: 5 # check for every 5 seconds, tell ssh to try for every 5 sec until the timeout has been reached
+        reboot_timeout: 600
+      when: reboot_needed | default(false)
+        
+    - name: wait for server to come back online
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+      when: reboot_needed | default(false)
+  when: reboot_check is defined
+
+- name: Ensure critical services are running
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: yes
+  loop: "{{ critical_services[ansible_os_family] }}"
+  register: service_result
+  retries: 3
+  delay: 5
+  until: service_result is succeeded
+  ignore_errors: yes
+  failed_when: false

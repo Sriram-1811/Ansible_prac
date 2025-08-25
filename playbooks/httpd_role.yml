@@ -1,0 +1,6 @@
+---
+- name: Install and Start Apache httpd service
+  hosts: all
+  become: true
+  roles:
+    - roles/packages/httpd
